@@ -1,0 +1,17 @@
+services:
+  user-service:
+    ports: !reset []
+    deploy:
+      replicas: 3
+  im-service:
+    ports: !reset []
+    deploy:
+      replicas: 3
+  im-gateway:
+    ports: !reset []
+    deploy:
+      replicas: 3
+  voice-orchestrator:
+    ports: !reset []
+    deploy:
+      replicas: 3

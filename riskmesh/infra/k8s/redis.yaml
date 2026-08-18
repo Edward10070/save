@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: riskmesh-redis
+  labels:
+    app: riskmesh-redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: riskmesh-redis
+  template:
+    metadata:
+      labels:
+        app: riskmesh-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskmesh-redis
+spec:
+  type: ClusterIP
+  selector:
+    app: riskmesh-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis

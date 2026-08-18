@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package user.v1;
+
+option go_package = "github.com/riskmesh/riskmesh/gen/user/v1;userv1";
+
+service UserService {
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  rpc GetUserByUsername(GetUserByUsernameRequest) returns (GetUserByUsernameResponse);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc CheckPermission(CheckPermissionRequest) returns (CheckPermissionResponse);
+  rpc CanMessage(CanMessageRequest) returns (CanMessageResponse);
+}
+
+message User {
+  string user_id = 1;
+  string username = 2;
+  string email = 3;
+  string display_name = 4;
+  string account_type = 5;
+  string status = 6;
+  repeated string role_ids = 7;
+  repeated string permission_grants = 8;
+  string source_service = 9;
+  bool password_configured = 10;
+  int64 version = 11;
+  string created_at = 12;
+  string updated_at = 13;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message GetUserResponse { User user = 1; }
+
+message GetUserByUsernameRequest {
+  string username = 1;
+}
+
+message GetUserByUsernameResponse { User user = 1; }
+
+message ListUsersRequest {
+  string account_type = 1;
+  string status = 2;
+  int32 limit = 3;
+  string cursor = 4;
+}
+
+message ListUsersResponse {
+  repeated User items = 1;
+  string next_cursor = 2;
+}
+
+message CheckPermissionRequest {
+  string user_id = 1;
+  string permission = 2;
+}
+
+message CheckPermissionResponse { bool allowed = 1; }
+
+message CanMessageRequest {
+  string sender_user_id = 1;
+  string recipient_user_id = 2;
+}
+
+message CanMessageResponse { bool allowed = 1; }

@@ -1,0 +1,136 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: riskmesh-user-service
+  labels:
+    app: riskmesh-user-service
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: riskmesh-user-service
+  template:
+    metadata:
+      labels:
+        app: riskmesh-user-service
+    spec:
+      terminationGracePeriodSeconds: 30
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: riskmesh-user-service
+      containers:
+        - name: user-service
+          image: riskmesh/user-service:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8085
+            - name: grpc
+              containerPort: 9095
+          env:
+            - name: HTTP_ADDR
+              value: ":8085"
+            - name: RPC_ADDR
+              value: ":9095"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: riskmesh-database
+                  key: mongo-uri
+            - name: MONGO_DATABASE
+              value: riskmesh
+            - name: KAFKA_BROKERS
+              valueFrom:
+                secretKeyRef:
+                  name: riskmesh-event-bus
+                  key: brokers
+            - name: KAFKA_ENABLED
+              value: "true"
+            - name: REDIS_ADDR
+              value: riskmesh-redis:6379
+            - name: REDIS_ENABLED
+              value: "true"
+            - name: USER_BOOTSTRAP_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: riskmesh-user-service
+                  key: bootstrap-token
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskmesh-user-service
+spec:
+  type: ClusterIP
+  selector:
+    app: riskmesh-user-service
+  ports:
+    - name: http
+      port: 8085
+      targetPort: http
+    - name: grpc
+      port: 9095
+      targetPort: grpc
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: riskmesh-user-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: riskmesh-user-service
+  minReplicas: 3
+  maxReplicas: 12
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+    scaleDown:
+      stabilizationWindowSeconds: 60
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: riskmesh-user-service
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: riskmesh-user-service

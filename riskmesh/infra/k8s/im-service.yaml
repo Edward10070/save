@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: riskmesh-im-service
+  labels:
+    app: riskmesh-im-service
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: riskmesh-im-service
+  template:
+    metadata:
+      labels:
+        app: riskmesh-im-service
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: im-service
+          image: riskmesh/im-service:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8086
+            - name: grpc
+              containerPort: 9096
+          env:
+            - name: HTTP_ADDR
+              value: ":8086"
+            - name: RPC_ADDR
+              value: ":9096"
+            - name: USER_RPC_ADDR
+              value: riskmesh-user-service:9095
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: riskmesh-database
+                  key: mongo-uri
+            - name: MONGO_DATABASE
+              value: riskmesh
+            - name: KAFKA_BROKERS
+              valueFrom:
+                secretKeyRef:
+                  name: riskmesh-event-bus
+                  key: brokers
+            - name: KAFKA_ENABLED
+              value: "true"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskmesh-im-service
+spec:
+  type: ClusterIP
+  selector:
+    app: riskmesh-im-service
+  ports:
+    - name: http
+      port: 8086
+      targetPort: http
+    - name: grpc
+      port: 9096
+      targetPort: grpc
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: riskmesh-im-service
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: riskmesh-im-service
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

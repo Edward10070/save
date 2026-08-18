@@ -1,0 +1,199 @@
+openapi: 3.0.3
+info:
+  title: RiskMesh User Service API
+  version: 0.1.0
+  description: Identity, account type, role and permission API for single-chat IM.
+servers: [{url: http://localhost:8085}]
+tags: [{name: auth}, {name: users}, {name: friends}, {name: roles}]
+paths:
+  /healthz: {get: {responses: {'200': {description: Process is alive}}}}
+  /readyz: {get: {responses: {'200': {description: Ready}, '503': {description: Dependency unavailable}}}}
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      summary: Register a normal user and issue an access token
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RegisterRequest'}}}}
+      responses: {'201': {description: Registered}}
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      summary: Login with username and password
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoginRequest'}}}}
+      responses: {'200': {description: Authenticated}, '401': {description: Invalid credentials}}
+  /api/v1/auth/me:
+    get:
+      tags: [auth]
+      security: [{BearerAuth: []}]
+      summary: Resolve the current authenticated user
+      responses: {'200': {description: Current user}, '401': {description: Invalid token}}
+  /api/v1/users:
+    get:
+      tags: [users]
+      summary: List users with cursor pagination
+      parameters:
+        - {$ref: '#/components/parameters/ActorID'}
+        - {in: query, name: accountType, schema: {type: string, enum: [ADMIN, NORMAL, INTERNAL, SYSTEM]}}
+        - {in: query, name: status, schema: {type: string, enum: [ACTIVE, DISABLED, INVITED]}}
+        - {in: query, name: limit, schema: {type: integer, maximum: 100, default: 50}}
+        - {in: query, name: cursor, schema: {type: string}}
+      responses: {'200': {description: User page}}
+    post:
+      tags: [users]
+      summary: Create a user or system account
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {$ref: '#/components/parameters/BootstrapToken'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CreateUserRequest'}}}}
+      responses: {'201': {description: Created}, '409': {description: Username or email already exists}}
+  /api/v1/users/search:
+    get:
+      tags: [users]
+      security: [{BearerAuth: []}]
+      summary: Search users
+      parameters:
+        - {in: query, name: q, required: true, schema: {type: string, minLength: 1}}
+        - {in: query, name: limit, schema: {type: integer, maximum: 100, default: 50}}
+      responses: {'200': {description: Matching users}}
+  /api/v1/friends:
+    get:
+      tags: [friends]
+      security: [{BearerAuth: []}]
+      summary: List current user's direct friends
+      parameters: [{$ref: '#/components/parameters/ActorID'}]
+      responses: {'200': {description: Friend list}}
+    post:
+      tags: [friends]
+      security: [{BearerAuth: []}]
+      summary: Add a direct friend
+      parameters: [{$ref: '#/components/parameters/ActorID'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [friendUserId], properties: {friendUserId: {type: string}}}}}
+      responses: {'201': {description: Added}, '409': {description: Already a friend}}
+  /api/v1/contacts:
+    get:
+      tags: [friends]
+      security: [{BearerAuth: []}]
+      summary: List the current user's contacts
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: query, name: limit, schema: {type: integer, maximum: 100, default: 50}}]
+      responses: {'200': {description: Contact list}}
+    post:
+      tags: [friends]
+      security: [{BearerAuth: []}]
+      summary: Add a contact
+      parameters: [{$ref: '#/components/parameters/ActorID'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [friendUserId], properties: {friendUserId: {type: string}}}}}}
+      responses: {'201': {description: Added}}
+  /api/v1/contacts/{friendUserId}:
+    patch:
+      tags: [friends]
+      security: [{BearerAuth: []}]
+      summary: Update a private contact remark
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: friendUserId, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, properties: {remark: {type: string, maxLength: 80}}}}}}
+      responses: {'200': {description: Remark saved}}
+  /api/v1/users/{userId}:
+    get:
+      tags: [users]
+      summary: Get a user
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: userId, required: true, schema: {type: string}}]
+      responses: {'200': {description: User}, '404': {description: Not found}}
+    patch:
+      tags: [users]
+      summary: Update a user with optimistic version control
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: userId, required: true, schema: {type: string}}]
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/UpdateUserRequest'}}}}
+      responses: {'200': {description: Updated}}
+  /api/v1/users/{userId}/disable:
+    post:
+      tags: [users]
+      summary: Disable a user without deleting history
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: userId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Disabled}}
+  /api/v1/users/{userId}/permissions:
+    get:
+      tags: [users]
+      summary: Resolve effective permissions
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: userId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Permission set}}
+  /api/v1/users/{userId}/can-message:
+    post:
+      tags: [users]
+      summary: Check single-chat authorization
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: userId, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [recipientUserId], properties: {recipientUserId: {type: string}}}}}
+      responses: {'200': {description: Authorization result}}
+  /api/v1/roles:
+    get:
+      tags: [roles]
+      summary: List builtin and custom roles
+      parameters: [{$ref: '#/components/parameters/ActorID'}]
+      responses: {'200': {description: Role list}}
+    post:
+      tags: [roles]
+      summary: Create a custom role
+      parameters: [{$ref: '#/components/parameters/ActorID'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CreateRoleRequest'}}}}
+      responses: {'201': {description: Created}}
+components:
+  securitySchemes:
+    BearerAuth: {type: http, scheme: bearer, bearerFormat: RiskMeshToken}
+  parameters:
+    ActorID:
+      in: header
+      name: X-Actor-User-ID
+      required: false
+      schema: {type: string}
+      description: Development identity header; production derives actor from authentication context.
+    BootstrapToken:
+      in: header
+      name: X-Bootstrap-Token
+      required: false
+      schema: {type: string, format: password}
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties: {username: {type: string}, password: {type: string, format: password, minLength: 8}, displayName: {type: string}}
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties: {username: {type: string}, password: {type: string, format: password}}
+    AuthResult:
+      type: object
+      properties: {accessToken: {type: string}, tokenType: {type: string, example: Bearer}, expiresAt: {type: string, format: date-time}, user: {$ref: '#/components/schemas/User'}}
+    User:
+      type: object
+      properties:
+        userId: {type: string}
+        username: {type: string}
+        displayName: {type: string}
+        accountType: {type: string, enum: [ADMIN, NORMAL, INTERNAL, SYSTEM]}
+        status: {type: string, enum: [ACTIVE, DISABLED, INVITED]}
+        roleIds: {type: array, items: {type: string}}
+    FriendItem: {type: object, properties: {user: {$ref: '#/components/schemas/User'}, addedAt: {type: string, format: date-time}, remark: {type: string}}}
+    CreateUserRequest:
+      type: object
+      required: [username, accountType]
+      properties:
+        username: {type: string}
+        email: {type: string, format: email}
+        displayName: {type: string}
+        accountType: {type: string, enum: [ADMIN, NORMAL, INTERNAL, SYSTEM]}
+        roleIds: {type: array, items: {type: string}}
+        permissions: {type: array, items: {type: string}}
+        password: {type: string, format: password, minLength: 8}
+        sourceService: {type: string}
+    UpdateUserRequest:
+      type: object
+      properties:
+        email: {type: string, format: email}
+        displayName: {type: string}
+        status: {type: string, enum: [ACTIVE, DISABLED, INVITED]}
+        roleIds: {type: array, items: {type: string}}
+        permissions: {type: array, items: {type: string}}
+        password: {type: string, format: password, minLength: 8}
+    CreateRoleRequest:
+      type: object
+      required: [name, permissions]
+      properties: {name: {type: string}, description: {type: string}, permissions: {type: array, items: {type: string}}}

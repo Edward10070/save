@@ -1,0 +1,7 @@
+.git
+.env
+data
+tmp
+bin
+*.log
+docs/*.docx

@@ -1,0 +1,221 @@
+openapi: 3.0.3
+info:
+  title: RiskMesh Control Plane API
+  version: 0.1.0
+  description: RiskMesh control-plane health and incident API.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: system
+  - name: incidents
+    description: Incident lifecycle and the temporary risk-system trigger boundary.
+paths:
+  /healthz:
+    get:
+      tags: [system]
+      summary: Liveness check
+      responses: {'200': {description: Process is alive}}
+  /readyz:
+    get:
+      tags: [system]
+      summary: Readiness check
+      responses: {'200': {description: Ready}, '503': {description: Dependency unavailable}}
+  /api/v1/incidents:
+    get:
+      tags: [incidents]
+      summary: List incidents
+      parameters: [{in: query, name: status, schema: {type: string}}]
+      responses: {'200': {description: Incident list}}
+    post:
+      tags: [incidents]
+      summary: Create a manual incident (legacy development endpoint)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CreateIncidentRequest'}}}
+      responses: {'201': {description: Created}}
+  /api/v1/incidents/trigger:
+    post:
+      tags: [incidents]
+      summary: Submit a correlated risk result for Incident creation
+      description: Development integration endpoint for Swagger while Risk/Correlation is not connected. This HTTP adapter is always recorded as MANUAL; callers cannot claim SYSTEM_CORRELATION. USER_NOTIFICATION_RULE must create an Alert and is rejected here.
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: false
+          schema: {type: string}
+          description: Stable retry key for the same correlation result.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/TriggerIncidentRequest'}}}
+      responses:
+        '201': {description: Incident triggered}
+        '400': {description: Invalid trigger payload}
+        '500': {description: Trigger failed}
+  /api/v1/incidents/{incidentId}:
+    get:
+      tags: [incidents]
+      summary: Get one incident
+      parameters: [{in: path, name: incidentId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Incident}, '404': {description: Not found}}
+  /api/v1/incidents/{incidentId}/acknowledge:
+    post:
+      tags: [incidents]
+      summary: Acknowledge an incident
+      parameters: [{in: path, name: incidentId, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/AcknowledgeRequest'}}}
+      responses: {'200': {description: Acknowledged incident}}
+  /api/v1/incidents/{incidentId}/ack:
+    post:
+      tags: [incidents]
+      summary: Acknowledge an incident
+      parameters: [{in: path, name: incidentId, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/AcknowledgeRequest'}}}
+      responses: {'200': {description: Acknowledged incident}}
+  /api/v1/incidents/{incidentId}/escalate:
+    post:
+      tags: [incidents]
+      summary: Advance the incident escalation stage
+      parameters: [{in: path, name: incidentId, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/EscalateRequest'}}}
+      responses: {'200': {description: Escalated incident}}
+  /api/v1/incidents/{incidentId}/transition:
+    post:
+      tags: [incidents]
+      summary: Move an incident through its lifecycle
+      parameters: [{in: path, name: incidentId, required: true, schema: {type: string}}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/TransitionRequest'}}}
+      responses: {'200': {description: Updated incident}, '400': {description: Invalid transition}}
+components:
+  schemas:
+    CreateIncidentRequest:
+      type: object
+      required: [type, severity, title]
+      properties:
+        type: {type: string, example: VENUE_DEGRADATION}
+        severity: {type: string, enum: [INFO, P3, P2, P1]}
+        title: {type: string}
+        description: {type: string}
+        scope: {$ref: '#/components/schemas/Scope'}
+    TriggerIncidentRequest:
+      type: object
+      required: [type, severity, title]
+      properties:
+        source: {type: string, example: risk-service}
+        traceId: {type: string, example: trace-20260812-0001}
+        correlationId: {type: string, example: corr-20260812-0001}
+        type: {type: string, example: BTC_HEDGE_DEGRADATION}
+        severity: {type: string, enum: [INFO, P3, P2, P1], example: P1}
+        scopeType: {type: string, enum: [SYSTEM, MARKET, VENUE, SERVICE, INSTRUMENT, ACCOUNT, PORTFOLIO, WALLET], example: PORTFOLIO}
+        scopeId: {type: string, example: PF-BTC-MAIN}
+        visibility: {type: string, enum: [PLATFORM_INTERNAL, TENANT, TEAM, PRIVATE], example: PRIVATE}
+        subjectUserId: {type: string, example: usr_alice}
+        riskCategory: {type: string, example: MARGIN_RISK}
+        impactScore: {type: number, format: double, minimum: 0, maximum: 100, example: 91}
+        titleKey: {type: string, example: incident.btc.hedge_degradation}
+        summary: {type: string, example: Margin and hedge execution signals correlated by BTC and account.}
+        title: {type: string, example: BTC Hedge Degradation}
+        description: {type: string}
+        scope: {$ref: '#/components/schemas/Scope'}
+        impact: {$ref: '#/components/schemas/Impact'}
+        relatedSignalIds:
+          type: array
+          items: {type: string}
+          example: [SIG-20260811-000981, SIG-20260811-000982]
+        relatedEventIds:
+          type: array
+          items: {type: string}
+          example: [evt-market-001, evt-execution-002]
+        correlationFingerprint: {type: string, example: ACCOUNT|ACC-001|BTC|20260812-0001}
+        ownerType: {type: string, enum: [USER, TEAM, ONCALL, SYSTEM], example: ONCALL}
+        ownerId: {type: string, example: schedule-risk-primary}
+        oncallScheduleId: {type: string, example: schedule-risk-primary}
+        parentPlatformIncidentId: {type: string}
+        ruleRefs: {type: array, items: {type: string}, example: [RULE-204@8]}
+    Scope:
+      type: object
+      properties:
+        venues: {type: array, items: {type: string}, example: [OKX]}
+        instruments: {type: array, items: {type: string}, example: [BTC-USDT]}
+        portfolioIds: {type: array, items: {type: string}, example: [PORT-001]}
+        services: {type: array, items: {type: string}, example: [execution-service]}
+    Impact:
+      type: object
+      properties:
+        netExposureUsd: {type: number, format: double, example: 5200000}
+        marginUtilization: {type: number, format: double, example: 0.74}
+    AcknowledgeRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId: {type: string}
+        channel: {type: string, example: IM}
+        device: {type: string, example: desktop}
+        sessionId: {type: string, example: sess-123}
+        ackToken: {type: string, example: ack-123}
+    EscalateRequest:
+      type: object
+      properties:
+        actorId: {type: string, example: usr_operator}
+        channel: {type: string, example: WEB}
+        reason: {type: string, example: No primary responder acknowledged within policy window.}
+    TransitionRequest:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [TRIGGERED, ACKNOWLEDGED, INVESTIGATING, MITIGATING, MONITORING, RESOLVED, CLOSED, SUPPRESSED, CANCELLED]}
+        actorId: {type: string, example: usr_operator}
+        channel: {type: string, example: WEB}
+        reason: {type: string, example: Mitigation completed and recovery window is stable.}
+    Incident:
+      type: object
+      properties:
+        incidentId: {type: string}
+        origin: {type: string}
+        incidentClassDerived: {type: string, enum: [SYSTEM_INCIDENT, TENANT_INCIDENT, PORTFOLIO_INCIDENT]}
+        type: {type: string}
+        severity: {type: string}
+        status: {type: string}
+        scopeType: {type: string}
+        scopeId: {type: string}
+        visibility: {type: string}
+        subjectUserId: {type: string}
+        riskCategory: {type: string}
+        impactScore: {type: number, format: double}
+        titleKey: {type: string}
+        summary: {type: string}
+        title: {type: string}
+        description: {type: string}
+        version: {type: integer, format: int64}
+        source: {type: string}
+        traceId: {type: string}
+        scope: {$ref: '#/components/schemas/Scope'}
+        impact: {$ref: '#/components/schemas/Impact'}
+        relatedSignalIds: {type: array, items: {type: string}}
+        relatedEventIds: {type: array, items: {type: string}}
+        correlationFingerprint: {type: string}
+        correlationId: {type: string}
+        ownerType: {type: string}
+        ownerId: {type: string}
+        oncallScheduleId: {type: string}
+        parentPlatformIncidentId: {type: string}
+        acknowledgedAt: {type: string, format: date-time}
+        acknowledgedBy: {type: string}
+        firstDetectedAt: {type: string, format: date-time}
+        triggeredAt: {type: string, format: date-time}
+        resolvedAt: {type: string, format: date-time}
+        closedAt: {type: string, format: date-time}
+        currentEscalationStage: {type: string}
+        warRoomId: {type: string}
+        ruleRefs: {type: array, items: {type: string}}
+        idempotencyKey: {type: string}
+        responders: {type: array, items: {type: object, additionalProperties: true}}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}

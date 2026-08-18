@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: riskmesh-im-gateway
+  labels:
+    app: riskmesh-im-gateway
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: riskmesh-im-gateway
+  template:
+    metadata:
+      labels:
+        app: riskmesh-im-gateway
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: im-gateway
+          image: riskmesh/im-gateway:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8083
+          env:
+            - name: HTTP_ADDR
+              value: ":8083"
+            - name: IM_RPC_ADDR
+              value: riskmesh-im-service:9096
+            - name: KAFKA_BROKERS
+              valueFrom:
+                secretKeyRef:
+                  name: riskmesh-event-bus
+                  key: brokers
+            - name: KAFKA_ENABLED
+              value: "true"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskmesh-im-gateway
+spec:
+  type: ClusterIP
+  selector:
+    app: riskmesh-im-gateway
+  ports:
+    - name: http
+      port: 8083
+      targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: riskmesh-im-gateway
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: riskmesh-im-gateway
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

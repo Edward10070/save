@@ -1,0 +1,38 @@
+openapi: 3.0.3
+info:
+  title: RiskMesh Voice Orchestrator API
+  version: 0.1.0
+  description: Pluggable AI outbound call orchestration boundary.
+paths:
+  /healthz:
+    get:
+      responses: {'200': {description: Process is alive}}
+  /readyz:
+    get:
+      responses: {'200': {description: Ready}, '503': {description: Dependency unavailable}}
+  /api/v1/outbound/calls:
+    post:
+      summary: Queue an outbound call
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/CallRequest'}}}
+      responses: {'202': {description: Call queued}}
+  /api/v1/outbound/calls/{callId}:
+    get:
+      parameters: [{in: path, name: callId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Call}}
+  /api/v1/outbound/calls/{callId}/cancel:
+    post:
+      parameters: [{in: path, name: callId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Canceled call}}
+components:
+  schemas:
+    CallRequest:
+      type: object
+      required: [userId, phoneNumber]
+      properties:
+        userId: {type: string}
+        phoneNumber: {type: string}
+        campaignId: {type: string}
+        prompt: {type: string}
+        metadata: {type: object, additionalProperties: {type: string}}

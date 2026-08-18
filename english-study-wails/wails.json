@@ -1,0 +1,18 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "EnglishStudy",
+  "outputfilename": "EnglishStudy",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "Edward",
+    "email": ""
+  },
+  "info": {
+    "productName": "English Study",
+    "productVersion": "0.4.1",
+    "copyright": "Local-first English learning tool"
+  }
+}

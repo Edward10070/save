@@ -1,0 +1,252 @@
+openapi: 3.0.3
+info:
+  title: RiskMesh IM Service API
+  version: 0.1.0
+  description: Durable direct and group messaging with bounded history buckets.
+servers: [{url: http://localhost:8086}]
+tags: [{name: conversations}, {name: messages}, {name: groups}, {name: system-notices}]
+paths:
+  /healthz: {get: {responses: {'200': {description: Process is alive}}}}
+  /readyz: {get: {responses: {'200': {description: Ready}, '503': {description: Dependency unavailable}}}}
+  /api/v1/im/conversations:
+    get:
+      tags: [conversations]
+      summary: List one-to-one conversations for the actor
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: query, name: cursor, schema: {type: string}}, {in: query, name: limit, schema: {type: integer, maximum: 100}}]
+      responses: {'200': {description: Conversation page, content: {application/json: {schema: {$ref: '#/components/schemas/ConversationPage'}}}}}
+    post:
+      tags: [conversations]
+      summary: Get or create a one-to-one conversation
+      parameters: [{$ref: '#/components/parameters/ActorID'}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [recipientUserId], properties: {recipientUserId: {type: string}}}}}
+      responses: {'200': {description: Conversation, content: {application/json: {schema: {$ref: '#/components/schemas/Conversation'}}}}}
+  /api/v1/im/conversations/updates:
+    get:
+      tags: [conversations]
+      summary: Pull conversation sequence updates
+      description: Returns changed conversation metadata after a cursor. Clients fetch missing message ranges with afterSeq.
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: query, name: cursor, schema: {type: string}}, {in: query, name: limit, schema: {type: integer, maximum: 100}}]
+      responses: {'200': {description: Conversation update page, content: {application/json: {schema: {$ref: '#/components/schemas/ConversationUpdatePage'}}}}}
+  /api/v1/im/conversations/{conversationId}/messages:
+    get:
+      tags: [messages]
+      summary: List durable messages and read state
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: conversationId, required: true, schema: {type: string}}, {in: query, name: beforeSeq, schema: {type: integer, format: int64}}, {in: query, name: afterSeq, schema: {type: integer, format: int64}}, {in: query, name: limit, schema: {type: integer, maximum: 100}}]
+      responses: {'200': {description: Message page}}
+    post:
+      tags: [messages]
+      summary: Send a normalized message
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: conversationId, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SendMessageRequest'}}}}
+      responses: {'201': {description: Durable message}}
+  /api/v1/im/conversations/{conversationId}/read:
+    get:
+      tags: [messages]
+      summary: Get the actor read cursor
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: conversationId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Read cursor}}
+    post:
+      tags: [messages]
+      summary: Advance the actor read cursor
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: conversationId, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [sequence], properties: {sequence: {type: integer, format: int64, minimum: 0}}}}}}
+      responses: {'200': {description: Read cursor}}
+  /api/v1/im/conversations/{conversationId}/peer-read:
+    get:
+      tags: [messages]
+      summary: Get the peer or group maximum read cursor
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: conversationId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Peer read cursor}}
+  /api/v1/im/conversations/{conversationId}/messages/{messageId}/retract:
+    post:
+      tags: [messages]
+      summary: Retract a message
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: conversationId, required: true, schema: {type: string}}, {in: path, name: messageId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Retracted message}, '403': {description: Actor cannot retract this message}}
+  /api/v1/im/system-notices:
+    post:
+      tags: [system-notices]
+      summary: Send a notification from a SYSTEM account
+      parameters: [{$ref: '#/components/parameters/ActorID'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SendMessageRequest'}}}}
+      responses: {'201': {description: Durable system notification}}
+  /api/v1/im/groups:
+    get:
+      tags: [groups]
+      summary: List groups visible to the actor
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: query, name: cursor, schema: {type: string}}, {in: query, name: limit, schema: {type: integer, maximum: 100}}]
+      responses: {'200': {description: Group page}}
+    post:
+      tags: [groups]
+      summary: Create a group and add initial members
+      parameters: [{$ref: '#/components/parameters/ActorID'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CreateGroupRequest'}}}}
+      responses: {'201': {description: Group detail}}
+  /api/v1/im/groups/{groupId}:
+    get:
+      tags: [groups]
+      summary: Get group detail and members
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: groupId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Group detail}}
+    patch:
+      tags: [groups]
+      summary: Update group metadata
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: groupId, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateGroupRequest'}}}}
+      responses: {'200': {description: Updated group}}
+  /api/v1/im/groups/{groupId}/members:
+    post:
+      tags: [groups]
+      summary: Add members to a group
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: groupId, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [userIds], properties: {userIds: {type: array, items: {type: string}}}}}}}
+      responses: {'200': {description: Group detail}}
+  /api/v1/im/groups/{groupId}/members/{userId}:
+    delete:
+      tags: [groups]
+      summary: Remove a member from a group
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: groupId, required: true, schema: {type: string}}, {in: path, name: userId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Group detail}}
+  /api/v1/im/groups/{groupId}/leave:
+    post:
+      tags: [groups]
+      summary: Leave a group
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: groupId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Group detail}}
+  /api/v1/im/groups/{groupId}/conversation:
+    post:
+      tags: [groups]
+      summary: Get the group's durable message conversation
+      parameters: [{$ref: '#/components/parameters/ActorID'}, {in: path, name: groupId, required: true, schema: {type: string}}]
+      responses: {'200': {description: Group conversation}}
+components:
+  parameters:
+    ActorID:
+      in: header
+      name: X-Actor-User-ID
+      required: true
+      schema: {type: string}
+      description: Development identity header; production derives actor from authentication context.
+  schemas:
+    Conversation:
+      type: object
+      properties:
+        conversationId: {type: string}
+        kind: {type: string, enum: [DIRECT, GROUP]}
+        groupId: {type: string}
+        groupName: {type: string}
+        memberCount: {type: integer}
+        participantKey: {type: string}
+        participantA: {type: string}
+        participantB: {type: string}
+        lastMessageSeq: {type: integer, format: int64}
+        lastMessageAt: {type: string, format: date-time}
+        lastMessagePreview: {type: string, maxLength: 200}
+        lastMessageType: {type: string}
+        lastMessageDeleted: {type: boolean}
+        unreadCount: {type: integer, minimum: 0, description: Unread message count for the requesting user}
+        peerReadSeq: {type: integer, format: int64, description: Maximum peer/group read sequence when projected}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    ConversationPage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Conversation'}}
+        nextCursor: {type: string}
+    ConversationUpdatePage:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Conversation'}}
+        nextCursor: {type: string}
+        hasMore: {type: boolean}
+    Group:
+      type: object
+      properties:
+        groupId: {type: string}
+        name: {type: string}
+        description: {type: string}
+        ownerUserId: {type: string}
+        announcement: {type: string}
+        memberCount: {type: integer}
+        lastMessagePreview: {type: string, maxLength: 200}
+        lastMessageAt: {type: string, format: date-time}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    GroupMember:
+      type: object
+      properties: {groupId: {type: string}, userId: {type: string}, role: {type: string, enum: [OWNER, ADMIN, MEMBER]}, joinedAt: {type: string, format: date-time}}
+    GroupDetail:
+      type: object
+      properties: {group: {$ref: '#/components/schemas/Group'}, members: {type: array, items: {$ref: '#/components/schemas/GroupMember'}}}
+    CreateGroupRequest:
+      type: object
+      required: [name]
+      properties: {name: {type: string, maxLength: 80}, description: {type: string, maxLength: 240}, memberIds: {type: array, items: {type: string}}}
+    UpdateGroupRequest:
+      type: object
+      properties: {name: {type: string, maxLength: 80}, description: {type: string, maxLength: 240}, announcement: {type: string, maxLength: 500}, avatarUrl: {type: string, format: uri}}
+    SendMessageRequest:
+      type: object
+      properties:
+        recipientUserId: {type: string}
+        clientMessageId: {type: string}
+        type: {type: string, enum: [TEXT, VOICE, IMAGE, VIDEO, RICH_TEXT, QUOTE, SYSTEM_NOTICE, FRIEND_REQUEST, FRIEND_ACCEPTED, SYSTEM_NOTIFICATION]}
+        category: {type: string, enum: [NORMAL, NOTIFICATION]}
+        body: {type: string, maxLength: 65536}
+        content: {$ref: '#/components/schemas/MessageContent'}
+        mentions: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/MessageMention'}}
+        replyToMessageId: {type: string}
+    MessageContent:
+      type: object
+      properties:
+        text: {type: string, maxLength: 65536}
+        url: {type: string, format: uri, maxLength: 8192}
+        thumbnailUrl: {type: string, format: uri, maxLength: 8192}
+        mimeType: {type: string}
+        durationMs: {type: integer, format: int64, minimum: 0}
+        sizeBytes: {type: integer, format: int64, minimum: 0}
+        width: {type: integer, minimum: 0}
+        height: {type: integer, minimum: 0}
+        html: {type: string, maxLength: 262144}
+        quote: {$ref: '#/components/schemas/MessageQuote'}
+        notification: {$ref: '#/components/schemas/MessageNotification'}
+    MessageMention:
+      type: object
+      required: [userId, start, length]
+      properties: {userId: {type: string}, displayName: {type: string}, start: {type: integer, minimum: 0}, length: {type: integer, minimum: 1}}
+    MessageQuote:
+      type: object
+      required: [messageId]
+      properties: {messageId: {type: string}, senderUserId: {type: string}, preview: {type: string}}
+    MessageNotification:
+      type: object
+      required: [kind]
+      properties: {kind: {type: string}, title: {type: string}, body: {type: string}, data: {type: object, additionalProperties: {type: string}}}
+    Message:
+      type: object
+      properties:
+        messageId: {type: string}
+        conversationId: {type: string}
+        groupId: {type: string}
+        serverSeq: {type: integer, format: int64}
+        senderUserId: {type: string}
+        recipientUserId: {type: string}
+        clientMessageId: {type: string}
+        type: {type: string}
+        category: {type: string}
+        body: {type: string}
+        content: {$ref: '#/components/schemas/MessageContent'}
+        mentions: {type: array, items: {$ref: '#/components/schemas/MessageMention'}}
+        replyToMessageId: {type: string}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        status: {type: string, enum: [SENT, READ, RETRACTED]}
+        retractedBy: {type: string}
+        retractedAt: {type: string, format: date-time}
+        read: {type: boolean}
+    MessagePage: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/Message'}}, nextCursor: {type: string}}}
+    ReadCursor:
+      type: object
+      properties: {conversationId: {type: string}, userId: {type: string}, lastReadSeq: {type: integer, format: int64}, updatedAt: {type: string, format: date-time}}

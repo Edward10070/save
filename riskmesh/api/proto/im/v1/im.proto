@@ -1,0 +1,113 @@
+syntax = "proto3";
+
+package im.v1;
+
+option go_package = "github.com/riskmesh/riskmesh/gen/im/v1;imv1";
+
+import "google/protobuf/timestamp.proto";
+
+service IMService {
+  rpc GetOrCreateConversation(GetOrCreateConversationRequest) returns (GetOrCreateConversationResponse);
+  rpc GetConversation(GetConversationRequest) returns (GetConversationResponse);
+  rpc ListConversations(ListConversationsRequest) returns (ListConversationsResponse);
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  rpc SendSystemNotice(SendSystemNoticeRequest) returns (SendSystemNoticeResponse);
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+  rpc RetractMessage(RetractMessageRequest) returns (RetractMessageResponse);
+}
+
+message Conversation {
+  string conversation_id = 1;
+  string participant_a = 2;
+  string participant_b = 3;
+  int64 last_message_seq = 4;
+  google.protobuf.Timestamp last_message_at = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  // Group metadata is required by the WebSocket gateway to fan out group
+  // messages and read receipts when the gateway talks to im-service over gRPC.
+  string kind = 8;
+  string group_id = 9;
+  string group_name = 10;
+  int32 member_count = 11;
+  repeated string participant_ids = 12;
+  int32 unread_count = 13;
+  string last_message_preview = 14;
+  string last_message_type = 15;
+  bool last_message_deleted = 16;
+}
+
+message Message {
+  string message_id = 1;
+  string conversation_id = 2;
+  int64 server_seq = 3;
+  string sender_user_id = 4;
+  string recipient_user_id = 5;
+  string client_message_id = 6;
+  string type = 7;
+  string body = 8;
+  google.protobuf.Timestamp created_at = 9;
+  bool deleted = 10;
+  string category = 11;
+  string content_json = 12;
+  string mentions_json = 13;
+  string reply_to_message_id = 14;
+  bool read = 15;
+  string status = 16;
+  string retracted_by = 17;
+  google.protobuf.Timestamp retracted_at = 18;
+  google.protobuf.Timestamp updated_at = 19;
+  string group_id = 20;
+  repeated string audience_user_ids = 21;
+}
+
+message ReadCursor {
+  string conversation_id = 1;
+  string user_id = 2;
+  int64 last_read_seq = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+
+message GetOrCreateConversationRequest { string actor_user_id = 1; string recipient_user_id = 2; }
+message GetOrCreateConversationResponse { Conversation conversation = 1; }
+
+message GetConversationRequest { string conversation_id = 1; }
+message GetConversationResponse { Conversation conversation = 1; }
+
+message ListConversationsRequest { string actor_user_id = 1; string cursor = 2; int32 limit = 3; }
+message ListConversationsResponse { repeated Conversation items = 1; string next_cursor = 2; }
+
+message ListMessagesRequest { string actor_user_id = 1; string conversation_id = 2; int64 before_seq = 3; int64 after_seq = 4; int32 limit = 5; }
+message ListMessagesResponse { repeated Message items = 1; string next_cursor = 2; }
+
+message SendMessageRequest {
+  string actor_user_id = 1;
+  string conversation_id = 2;
+  string recipient_user_id = 3;
+  string client_message_id = 4;
+  string type = 5;
+  string body = 6;
+  string category = 7;
+  string content_json = 8;
+  string mentions_json = 9;
+  string reply_to_message_id = 10;
+}
+message SendMessageResponse { Message message = 1; }
+
+message SendSystemNoticeRequest {
+  string actor_user_id = 1;
+  string recipient_user_id = 2;
+  string client_message_id = 3;
+  string body = 4;
+  string type = 5;
+  string content_json = 6;
+  string mentions_json = 7;
+  string reply_to_message_id = 8;
+}
+message SendSystemNoticeResponse { Message message = 1; }
+
+message MarkReadRequest { string actor_user_id = 1; string conversation_id = 2; int64 sequence = 3; }
+message MarkReadResponse { ReadCursor cursor = 1; }
+message RetractMessageRequest { string actor_user_id = 1; string conversation_id = 2; string message_id = 3; }
+message RetractMessageResponse { Message message = 1; }

@@ -1,0 +1,22 @@
+{
+  "name": "riskmesh-im-desktop",
+  "version": "0.1.0",
+  "description": "RiskMesh cross-platform IM desktop client",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "configure": "node scripts/generate-env.cjs",
+    "dev": "electron .",
+    "predev": "npm run configure",
+    "start": "electron .",
+    "prestart": "npm run configure",
+    "web": "node web-server.cjs",
+    "preweb": "npm run configure",
+    "check": "node --check src/app.js && node --check src/api.js && node --check src/db.js && node --check src/env.js && node --check src/core/config.js && node --check src/core/helpers.js && node --check src/core/i18n.js && node --check src/core/message-preview.js && node --check src/core/message-guard.js && node --check src/core/state.js && node --check src/ui/dom.js && node --check src/ui/render.js && node --check src/modules/auth.js && node --check src/modules/friends.js && node --check src/modules/groups.js && node --check src/modules/conversations.js && node --check src/modules/messages.js && node --check src/modules/settings.js && node --check src/modules/incidents.js && node --check scripts/generate-env.cjs",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "electron": "^37.2.6"
+  }
+}

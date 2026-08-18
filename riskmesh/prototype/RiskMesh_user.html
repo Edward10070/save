@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RiskMesh User Console</title>
+<style>
+:root{
+ --bg:#f4f7fb;--surface:rgba(255,255,255,.82);--surface2:#fff;--soft:#f7f9fc;
+ --line:rgba(31,41,55,.09);--text:#172033;--muted:#7c8898;--blue:#3a7afe;
+ --green:#31c45b;--orange:#ff9f0a;--red:#ff4d47;--purple:#8b5cf6;
+ --shadow:0 16px 44px rgba(50,65,90,.10);--r:20px
+}
+html[data-theme="dark"]{
+ --bg:#0c1119;--surface:rgba(19,26,38,.88);--surface2:#161e2b;--soft:#111927;
+ --line:rgba(190,205,226,.10);--text:#eef4fb;--muted:#94a2b5;--blue:#6094ff;
+ --green:#45d16e;--orange:#ffb039;--red:#ff6b65;--purple:#a98bff;
+ --shadow:0 18px 46px rgba(0,0,0,.28)
+}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Microsoft YaHei",sans-serif;color:var(--text)}
+body{background:radial-gradient(circle at 8% 0%,rgba(75,125,255,.13),transparent 28%),radial-gradient(circle at 95% 8%,rgba(154,112,255,.10),transparent 26%),var(--bg)}
+button,input,textarea,select{font:inherit}.topbar{height:74px;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:20px;padding:0 22px;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(24px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;min-width:max-content}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#7ba9ff,#6a63e9);color:white;display:grid;place-items:center;font-weight:800}.brand b{font-size:15px}.brand span{display:block;font-size:10px;color:var(--muted);margin-top:2px}
+.navwrap{flex:1;overflow:auto;scrollbar-width:none}.nav{display:flex;gap:5px;width:max-content;padding:4px;background:color-mix(in srgb,var(--soft) 85%,transparent);border-radius:14px}.nav button{border:0;background:transparent;color:var(--muted);border-radius:10px;padding:8px 11px;font-size:11px;cursor:pointer}.nav button.active{background:var(--surface2);color:var(--text);box-shadow:0 3px 10px rgba(0,0,0,.06)}
+.tools{margin-left:auto;display:flex;align-items:center;gap:8px}.btn,.iconbtn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:11px;padding:9px 12px;cursor:pointer}.iconbtn{width:38px;height:38px;padding:0}.btn.primary{background:var(--blue);color:white;border-color:transparent}.btn.danger{background:var(--red);color:white;border-color:transparent}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:white;font-size:10px;font-weight:700;background:linear-gradient(145deg,#8bb1ff,#6672df);overflow:hidden}.profilepill{display:flex;gap:8px;align-items:center;padding:5px 9px 5px 5px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}.langselect{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:11px;padding:8px 10px;font-size:10px;outline:0}.langhint{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);font-size:9px;color:var(--muted)}
+.main{max-width:1600px;margin:auto;padding:22px}.view{display:none}.view.active{display:block}.head{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:3px 2px 16px}.head h1{margin:0;font-size:25px;letter-spacing:-.04em}.head p{margin:5px 0 0;font-size:11px;color:var(--muted)}
+.grid{display:grid;gap:12px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px}.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}.ch{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.ch b{font-size:12px}.ch span{font-size:10px;color:var(--muted)}.cb{padding:15px 16px}.kpi label{font-size:10px;color:var(--muted)}.kpi strong{display:block;font-size:28px;margin:8px 0 4px;letter-spacing:-.045em}.sub{font-size:10px;color:var(--muted)}
+.good{color:var(--green)!important}.warn{color:var(--orange)!important}.bad{color:var(--red)!important}.blue{color:var(--blue)!important}
+.badge{display:inline-flex;padding:4px 7px;border-radius:999px;font-size:9px;font-weight:700}.badge.green{background:rgba(49,196,91,.12);color:var(--green)}.badge.orange{background:rgba(255,159,10,.13);color:var(--orange)}.badge.red{background:rgba(255,77,71,.12);color:var(--red)}.badge.blue{background:rgba(58,122,254,.12);color:var(--blue)}
+.table{overflow:auto}.table table{width:100%;border-collapse:collapse;font-size:10px}.table th,.table td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}.table th{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.event{padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--surface2) 70%,transparent);margin-bottom:8px}.event .meta{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-bottom:5px}.event p{font-size:10px;line-height:1.5;margin:0}
+.incident{padding:14px;border-radius:15px;background:linear-gradient(180deg,rgba(255,77,71,.06),transparent);border:1px solid rgba(255,77,71,.16)}.incident h3{margin:0 0 6px;font-size:13px}.incident p{margin:0;font-size:10px;color:var(--muted);line-height:1.5}.timeline{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.step{font-size:9px;padding:5px 7px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}.step.on{background:var(--surface2);color:var(--text)}
+.switchrow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.switchrow:last-child{border-bottom:0}.switch{width:42px;height:24px;border-radius:999px;background:#cfd7e2;position:relative;cursor:pointer}.switch:after{content:"";width:18px;height:18px;border-radius:50%;background:white;position:absolute;top:3px;left:3px;box-shadow:0 2px 6px rgba(0,0,0,.15);transition:.2s}.switch.on{background:var(--green)}.switch.on:after{left:21px}
+.callhero{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:18px;border-radius:16px;background:linear-gradient(135deg,rgba(58,122,254,.10),rgba(139,92,246,.08));border:1px solid var(--line)}.callhero h3{margin:0 0 5px;font-size:16px}.callhero p{font-size:10px;color:var(--muted);line-height:1.5;margin:0}
+.money{font-variant-numeric:tabular-nums}.ledgerplus{color:var(--green)}.ledgerminus{color:var(--red)}
+/* IM */
+.im{height:calc(100vh - 150px);min-height:620px;display:grid;grid-template-columns:250px minmax(0,1fr) 285px;background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.rooms{padding:14px;border-right:1px solid var(--line);background:var(--soft);overflow:auto}.roomsearch{width:100%;padding:8px 10px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);color:var(--text);outline:0}.section{font-size:9px;color:var(--muted);font-weight:700;letter-spacing:.09em;text-transform:uppercase;margin:15px 6px 6px}.room{display:flex;align-items:center;gap:9px;padding:9px 8px;border-radius:12px;cursor:pointer}.room.active,.room:hover{background:var(--surface2)}.rname{font-size:10px;font-weight:650}.preview{font-size:9px;color:var(--muted);margin-top:2px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat{display:flex;flex-direction:column;min-width:0}.chathead{height:62px;padding:0 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.chatwho{display:flex;gap:9px;align-items:center}.chatwho b{font-size:11px}.chatwho span{display:block;font-size:9px;color:var(--muted);margin-top:2px}.messages{flex:1;overflow:auto;min-height:0;padding:18px}.msg{display:flex;gap:8px;max-width:86%;margin-bottom:13px}.msg.me{margin-left:auto;flex-direction:row-reverse}.bubble{padding:9px 11px;border-radius:14px;background:var(--surface2);border:1px solid var(--line)}.msg.me .bubble{background:color-mix(in srgb,var(--blue) 12%,var(--surface2))}.who{font-size:9px;color:var(--muted);margin-bottom:4px}.text{font-size:10px;line-height:1.5}.metaline{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:8.5px;color:var(--muted)}.read{color:var(--blue);font-weight:700}.delivered{color:var(--green)}.sending{color:var(--orange)}
+.compose{padding:10px 12px;border-top:1px solid var(--line)}.composebox{display:flex;gap:8px;align-items:flex-end;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:8px}.composebox textarea{flex:1;border:0;resize:none;outline:0;background:transparent;color:var(--text);min-height:34px;max-height:100px}.send{width:34px;height:34px;border:0;border-radius:9px;background:var(--blue);color:white}
+.info{border-left:1px solid var(--line);padding:14px;background:var(--soft);overflow:auto}.info h4{font-size:9px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}.member{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:10px}.dot{width:7px;height:7px;border-radius:50%;background:var(--green);margin-left:auto}
+.profilegrid{grid-template-columns:minmax(260px,.7fr) minmax(0,1.3fr)}.fieldgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field{padding:11px 12px;border-radius:14px;background:var(--surface2);border:1px solid var(--line)}.field label{display:block;font-size:9px;color:var(--muted);margin-bottom:5px}.field input,.field select,.field textarea{width:100%;border:0;outline:0;background:transparent;color:var(--text)}.field textarea{min-height:74px;resize:vertical}
+.bottomnav{display:none}.toast{position:fixed;right:24px;bottom:24px;z-index:80;padding:10px 13px;border-radius:12px;background:#1e2736;color:white;font-size:10px;opacity:0;transform:translateY(8px);transition:.2s}.toast.show{opacity:1;transform:none}
+@media(max-width:1180px){.kpis{grid-template-columns:repeat(2,1fr)}.two,.profilegrid{grid-template-columns:1fr}.im{grid-template-columns:220px minmax(0,1fr)}.info{display:none}}
+@media(max-width:760px){.brand b,.brand span,.navwrap{display:none}.topbar{height:66px;padding:0 12px}.tools .profilepill span{display:none}.tools .btn{display:none}.main{padding:10px}.kpis,.three,.fieldgrid{grid-template-columns:1fr 1fr}.two,.profilegrid{grid-template-columns:1fr}.head h1{font-size:21px}
+ body.imlock{overflow:hidden}.view#view-im{position:fixed;top:66px;bottom:74px;left:0;right:0;z-index:35;padding:0}.view#view-im .head{display:none}.im{height:100%;min-height:0;display:block;border-radius:0;border-left:0;border-right:0;box-shadow:none}.rooms{display:none;height:100%;border:0}.rooms.open{display:block}.chat{height:100%}.chathead{height:58px}.messages{padding:12px;overscroll-behavior:contain}.compose{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.info{display:none}
+ .bottomnav{position:fixed;left:10px;right:10px;bottom:10px;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);padding:6px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}.bottomnav button{border:0;background:transparent;color:var(--muted);padding:8px 2px;border-radius:10px;font-size:9px}.bottomnav button.active{background:rgba(58,122,254,.10);color:var(--blue)}.view:not(#view-im){padding-bottom:72px}
+}
+@media(max-width:520px){.kpis,.three,.fieldgrid{grid-template-columns:1fr 1fr}.kpi strong{font-size:22px}.callhero{grid-template-columns:1fr}.main{padding:8px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <div class="brand"><div class="logo">R</div><div><b>RiskMesh</b><span>User Console</span></div></div>
+ <div class="navwrap"><nav class="nav">
+  <button class="active" data-view="dashboard" data-i18n="navOverview">总览</button><button data-view="incidents" data-i18n="navIncidents">事故</button><button data-view="im" data-i18n="navIM">IM</button><button data-view="calls" data-i18n="navCalls">电话通知</button><button data-view="billing" data-i18n="navBilling">话费流水</button><button data-view="profile" data-i18n="navProfile">个人资料</button>
+ </nav></div>
+ <div class="tools">
+<select class="langselect" id="languageSelect" aria-label="Language">
+<option value="zh">中文</option><option value="en">English</option><option value="th">ไทย</option>
+</select>
+<button class="iconbtn" id="theme">☀</button>
+<button class="btn" data-i18n="simulateP1">模拟 P1</button>
+<button class="profilepill" data-jump="profile"><div class="avatar">EW</div><span style="font-size:10px;font-weight:650">Edward</span></button>
+</div>
+</header>
+<main class="main">
+<section class="view active" id="view-dashboard">
+ <div class="head"><div><h1 data-i18n="overviewTitle">Operations Overview</h1><p data-i18n="overviewDesc">只展示你真正需要关注的风险、事故和通知状态。</p></div><div><button class="btn primary" data-jump="im" data-i18n="openWarRoom">Open War Room</button></div></div>
+ <div class="grid kpis">
+  <div class="card kpi"><div class="cb"><label>Open Incidents</label><strong>2</strong><div class="sub bad">1 个 P1</div></div></div>
+  <div class="card kpi"><div class="cb"><label>Phone Alerts</label><strong>ON</strong><div class="sub good">P1 / P2</div></div></div>
+  <div class="card kpi"><div class="cb"><label>This Month Calls</label><strong>23</strong><div class="sub">41 min</div></div></div>
+  <div class="card kpi"><div class="cb"><label>Phone Cost</label><strong>฿186.40</strong><div class="sub">本月累计</div></div></div>
+ </div>
+ <div class="grid two">
+  <div class="card"><div class="ch"><b>当前事故</b><span class="bad">P1 ACTIVE</span></div><div class="cb"><div class="incident"><h3>BTC Hedge Degradation</h3><p>对冲订单拒绝率升高，净 BTC 敞口正在扩大。RiskMesh 已创建 War Room。</p><div class="timeline"><span class="step on">Detected</span><span class="step on">IM</span><span class="step on">Push</span><span class="step">Voice</span></div></div></div></div>
+  <div class="card"><div class="ch"><b data-i18n="recentCallAlerts">最近电话通知</b><span>Voice Alert</span></div><div class="cb">
+   <div class="event"><div class="meta"><span>P1 · BTC Hedge</span><span>18:58</span></div><p>David 已接听并确认，通话 01:42，费用 <b>฿7.80</b>。</p></div>
+   <div class="event"><div class="meta"><span>P2 · ETH RPC</span><span>Yesterday</span></div><p>未接听，未产生 AI 对话费用，线路费用 <b>฿1.20</b>。</p></div>
+  </div></div>
+ </div>
+</section>
+
+<section class="view" id="view-incidents">
+ <div class="head"><div><h1 data-i18n="incidentsTitle">事故</h1><p data-i18n="incidentsDesc">查看事故状态、ACK 和是否触发电话升级。</p></div></div>
+ <div class="card"><div class="ch"><b>Incident List</b><span>2 open</span></div><div class="cb table"><table>
+ <thead><tr><th>Severity</th><th>Incident</th><th>Status</th><th>IM</th><th>Phone</th><th>Owner</th></tr></thead>
+ <tbody><tr><td><span class="badge red">P1</span></td><td>BTC Hedge Degradation</td><td class="bad">Investigating</td><td class="good">War Room Open</td><td><span class="badge blue">Called</span></td><td>David</td></tr>
+ <tr><td><span class="badge orange">P2</span></td><td>Ethereum RPC Latency</td><td class="warn">Monitoring</td><td>Notified</td><td>Not required</td><td>Nina</td></tr></tbody>
+ </table></div></div>
+</section>
+
+<section class="view" id="view-im">
+ <div class="head"><div><h1 data-i18n="imTitle">IM / War Room</h1><p data-i18n="imDesc">移动端进入后页面固定，仅消息列表和会话列表滚动。</p></div></div>
+ <div class="im">
+  <aside class="rooms" id="rooms"><input class="roomsearch" placeholder="搜索会话…"><div class="section">Incidents</div>
+   <div class="room active" data-room="p1"><div class="avatar">P1</div><div><div class="rname">#p1-btc-hedge</div><div class="preview">David: checking gateway…</div></div></div>
+   <div class="section">Teams</div><div class="room" data-room="risk"><div class="avatar" style="background:linear-gradient(145deg,#6edc8b,#2baa55)">RK</div><div><div class="rname">Risk Team</div><div class="preview">Maya: monitoring margin</div></div></div>
+   <div class="section">Direct</div><div class="room" data-room="david"><div class="avatar">DC</div><div><div class="rname">David Chen</div><div class="preview">Trading On-call</div></div></div>
+  </aside>
+  <div class="chat">
+   <div class="chathead"><div class="chatwho"><button class="iconbtn" id="openrooms">☰</button><div class="avatar" id="chatav">P1</div><div><b id="chattitle">#p1-btc-hedge</b><span id="chatsub">6 members · War room</span></div></div><button class="iconbtn">☎</button></div>
+   <div class="messages" id="messages"></div>
+   <div class="compose"><div class="composebox"><textarea id="input" rows="1" placeholder="发送消息…"></textarea><button class="send" id="send">↑</button></div></div>
+  </div>
+  <aside class="info"><h4>Members</h4><div class="member"><div class="avatar">DC</div>David Chen<i class="dot"></i></div><div class="member"><div class="avatar" style="background:#3abd62">ML</div>Maya Lee<i class="dot"></i></div><h4>Read receipts</h4><div class="sub">最新消息已被 3 人阅读</div></aside>
+ </div>
+</section>
+
+<section class="view" id="view-calls">
+ <div class="head"><div><h1 data-i18n="callsTitle">电话通知</h1><p data-i18n="callsDesc">普通用户只管理“是否接电话、接哪个号码、查看状态和记录”。</p></div></div>
+ <div class="grid two">
+  <div class="card"><div class="ch"><b data-i18n="phoneSettings">电话通知设置</b><span>User settings</span></div><div class="cb">
+   <div class="switchrow"><div><b style="font-size:11px" data-i18n="aiPhoneAlerts">AI 电话通知</b><div class="sub" data-i18n="aiPhoneAlertsDesc">严重事故无人 ACK 时允许系统呼叫你</div></div><div class="switch on"></div></div>
+   <div class="switchrow"><div><b style="font-size:11px" data-i18n="p1Critical">P1 Critical</b><div class="sub" data-i18n="p1CriticalDesc">始终允许电话提醒</div></div><div class="switch on"></div></div>
+   <div class="switchrow"><div><b style="font-size:11px" data-i18n="p2High">P2 High</b><div class="sub" data-i18n="p2HighDesc">允许升级为电话提醒</div></div><div class="switch on"></div></div>
+   <div class="switchrow"><div><b style="font-size:11px" data-i18n="p3Normal">P3 Normal</b><div class="sub" data-i18n="p3NormalDesc">仅 IM / Push</div></div><div class="switch"></div></div>
+   <div class="fieldgrid" style="margin-top:12px"><div class="field"><label data-i18n="primaryNumber">主要号码</label><input value="+66 86 123 7788"></div><div class="field"><label data-i18n="backupNumber">备用号码</label><input value="+66 92 555 3021"></div></div>
+<div class="fieldgrid" style="margin-top:9px">
+ <div class="field"><label data-i18n="callLanguage">电话通知语言</label>
+  <select id="callLanguage"><option value="auto">Auto Detect</option><option value="zh">中文</option><option value="en">English</option><option value="th">ไทย</option></select>
+ </div>
+ <div class="field"><label data-i18n="callLanguageFallback">无法识别时回退</label>
+  <select><option>English</option><option>中文</option><option>ไทย</option></select>
+ </div>
+</div>
+<div class="langhint" style="margin-top:9px"><span>🌐</span><span data-i18n="callLanguageHint">界面语言和电话语言彼此独立。例如界面使用中文，AI 电话仍然可以使用泰语。</span></div>
+
+  </div></div>
+  <div class="card"><div class="ch"><b data-i18n="currentStatus">当前状态</b><span>Voice service</span></div><div class="cb">
+   <div class="callhero"><div><h3 data-i18n="phoneEnabled">电话通知已开启</h3><p data-i18n="phoneEnabledDesc">P1 / P2 未确认事故会按管理员配置的升级策略触发电话。你无需配置 IVR、SIP 或 AI Agent。</p></div><span class="badge green">Ready</span></div>
+   <div class="grid three" style="margin-top:12px"><div class="kpi"><label>本月通话</label><strong style="font-size:21px">23</strong></div><div class="kpi"><label>接通率</label><strong style="font-size:21px">82%</strong></div><div class="kpi"><label>本月费用</label><strong style="font-size:21px">฿186</strong></div></div>
+  </div></div>
+ </div>
+ <div class="card"><div class="ch"><b data-i18n="callHistory">通话记录</b><span>你的号码</span></div><div class="cb table"><table>
+ <thead><tr><th>Time</th><th>Incident</th><th>Number</th><th>Status</th><th>Duration</th><th>Result</th><th>Cost</th></tr></thead>
+ <tbody><tr><td>Aug 8 18:58</td><td>P1-2048</td><td>+66••••7788</td><td><span class="badge green">Answered</span></td><td>01:42</td><td>ACK</td><td>฿7.80</td></tr>
+ <tr><td>Aug 7 11:16</td><td>P2-2019</td><td>+66••••7788</td><td><span class="badge orange">No answer</span></td><td>00:25</td><td>Escalated</td><td>฿1.20</td></tr>
+ <tr><td>Aug 5 22:41</td><td>P1-1988</td><td>+66••••3021</td><td><span class="badge green">Answered</span></td><td>02:11</td><td>ACK</td><td>฿10.50</td></tr></tbody>
+ </table></div></div>
+</section>
+
+<section class="view" id="view-billing">
+ <div class="head"><div><h1 data-i18n="billingTitle">话费流水</h1><p data-i18n="billingDesc">每一笔电话费用都可以追溯到事故、通话、分钟数和收费类型。</p></div><div><button class="btn" data-i18n="exportCsv">导出 CSV</button></div></div>
+ <div class="grid kpis">
+  <div class="card kpi"><div class="cb"><label>Current Balance</label><strong class="money">฿1,813.60</strong><div class="sub good">预付余额</div></div></div>
+  <div class="card kpi"><div class="cb"><label>This Month</label><strong class="money">฿186.40</strong><div class="sub">23 calls</div></div></div>
+  <div class="card kpi"><div class="cb"><label>Voice Minutes</label><strong>41m</strong><div class="sub">Answered 31m</div></div></div>
+  <div class="card kpi"><div class="cb"><label>Avg Cost / Call</label><strong>฿8.10</strong><div class="sub">含线路 + AI 服务</div></div></div>
+ </div>
+ <div class="card"><div class="ch"><b data-i18n="billingLedger">费用流水</b><span>Billing ledger</span></div><div class="cb table"><table>
+ <thead><tr><th>Time</th><th>Type</th><th>Description</th><th>Call / Incident</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead>
+ <tbody>
+  <tr><td>Aug 8 18:59</td><td>CALL</td><td>P1 AI voice · 1m42s</td><td>CALL-938471 / P1-2048</td><td class="ledgerminus">-฿7.80</td><td>—</td><td>฿1,813.60</td></tr>
+  <tr><td>Aug 8 09:00</td><td>TOP-UP</td><td>Wallet top-up</td><td>PAY-88310</td><td>—</td><td class="ledgerplus">+฿2,000.00</td><td>฿1,821.40</td></tr>
+  <tr><td>Aug 7 11:17</td><td>CALL</td><td>No-answer line charge</td><td>CALL-936122 / P2-2019</td><td class="ledgerminus">-฿1.20</td><td>—</td><td>฿-178.60</td></tr>
+  <tr><td>Aug 5 22:43</td><td>CALL</td><td>P1 AI voice · 2m11s</td><td>CALL-930118 / P1-1988</td><td class="ledgerminus">-฿10.50</td><td>—</td><td>฿-177.40</td></tr>
+ </tbody></table></div></div>
+ <div class="grid two" style="margin-top:12px">
+  <div class="card"><div class="ch"><b data-i18n="billingExplanation">费用说明</b><span>Transparent billing</span></div><div class="cb"><div class="event"><p><b>Carrier</b>：实际电话线路分钟费。</p></div><div class="event"><p><b>AI Voice</b>：接通后产生的 ASR / TTS / LLM 服务费。</p></div><div class="event"><p><b>No answer</b>：可能只产生线路发起或最小计费。</p></div></div></div>
+  <div class="card"><div class="ch"><b data-i18n="topUp">充值</b><span>Demo</span></div><div class="cb"><div class="fieldgrid"><div class="field"><label>Amount</label><input value="2000"></div><div class="field"><label>Currency</label><select><option>THB</option></select></div></div><button class="btn primary" style="margin-top:12px" data-i18n="topUpButton">充值话费</button></div></div>
+ </div>
+</section>
+
+<section class="view" id="view-profile">
+ <div class="head"><div><h1 data-i18n="profileTitle">个人资料</h1><p data-i18n="profileDesc">头像、联系方式、主题和个人通知偏好。</p></div><button class="btn primary" id="save" data-i18n="saveProfile">保存资料</button></div>
+ <div class="grid profilegrid">
+  <div class="card"><div class="cb"><div style="display:flex;gap:14px;align-items:center"><div class="avatar" style="width:76px;height:76px;font-size:20px">EW</div><div><h2 style="margin:0 0 4px;font-size:18px">Edward Wang</h2><div class="sub">RiskMesh User</div><div style="margin-top:10px"><button class="btn">上传头像</button></div></div></div></div></div>
+  <div class="card"><div class="ch"><b data-i18n="basicInfo">基础信息</b><span>Profile</span></div><div class="cb fieldgrid"><div class="field"><label data-i18n="name">姓名</label><input value="Edward Wang"></div><div class="field"><label data-i18n="role">职位</label><input value="Product Engineer"></div><div class="field"><label>Email</label><input value="edward@riskmesh.dev"></div><div class="field"><label>Phone</label><input value="+66 86 123 7788"></div><div class="field"><label>Time zone</label><select><option>Asia/Bangkok</option></select></div><div class="field"><label data-i18n="interfaceLanguage">界面语言</label><select id="profileLanguage"><option value="zh">中文</option><option value="en">English</option><option value="th">ไทย</option></select></div></div></div>
+  <div class="card"><div class="ch"><b data-i18n="themeTitle">主题</b><span>Appearance</span></div><div class="cb"><div style="display:flex;gap:8px"><button class="btn primary" id="light" data-i18n="lightMode">白天</button><button class="btn" id="dark" data-i18n="darkMode">夜晚</button></div></div></div>
+  <div class="card"><div class="ch"><b data-i18n="privacyMessaging">隐私与消息</b><span>Preferences</span></div><div class="cb"><div class="switchrow"><div><b style="font-size:11px" data-i18n="readReceipts">显示已读回执</b><div class="sub" data-i18n="readReceiptsDesc">让对方知道你已阅读消息</div></div><div class="switch on"></div></div><div class="switchrow"><div><b style="font-size:11px" data-i18n="onlineStatus">显示在线状态</b></div><div class="switch on"></div></div></div></div>
+ </div>
+</section>
+</main>
+<nav class="bottomnav"><button class="active" data-view="dashboard" data-i18n="bottomOverview">总览</button><button data-view="incidents" data-i18n="bottomIncidents">事故</button><button data-view="im">IM</button><button data-view="calls" data-i18n="bottomCalls">电话</button><button data-view="profile" data-i18n="bottomMe">我的</button></nav>
+<div class="toast" id="toast"></div>
+<script>
+const CHAT_I18N={
+ zh:{
+  p1:{title:"#p1-btc-hedge",sub:"6 人 · 事故 War Room",av:"P1",msgs:[
+   {who:"RiskMesh AI",av:"AI",text:"过去 90 秒出现对冲成交率下降、BTC 波动率扩大和净敞口增加。",time:"18:55"},
+   {who:"David Chen",av:"DC",text:"收到，我先检查 execution gateway。",time:"18:56"},
+   {who:"我",me:true,av:"EW",text:"我盯一下净敞口，如果继续扩大直接升级。",time:"18:58",status:"read"}]},
+  risk:{title:"Risk Team",sub:"8 人 · 团队频道",av:"RK",msgs:[{who:"Maya",av:"ML",text:"当前 margin 仍在 hard limit 以下。",time:"18:50"}]},
+  david:{title:"David Chen",sub:"在线 · Trading On-call",av:"DC",msgs:[{who:"David Chen",av:"DC",text:"今晚再抖一次就直接电话升级。",time:"17:30"}]}
+ },
+ en:{
+  p1:{title:"#p1-btc-hedge",sub:"6 members · Incident War Room",av:"P1",msgs:[
+   {who:"RiskMesh AI",av:"AI",text:"Hedge fill rate fell while BTC volatility and net exposure increased during the last 90 seconds.",time:"18:55"},
+   {who:"David Chen",av:"DC",text:"Acknowledged. I’ll check the execution gateway first.",time:"18:56"},
+   {who:"Me",me:true,av:"EW",text:"I’ll watch net exposure and escalate immediately if it keeps expanding.",time:"18:58",status:"read"}]},
+  risk:{title:"Risk Team",sub:"8 members · Team channel",av:"RK",msgs:[{who:"Maya",av:"ML",text:"Margin is still below the hard limit.",time:"18:50"}]},
+  david:{title:"David Chen",sub:"Online · Trading On-call",av:"DC",msgs:[{who:"David Chen",av:"DC",text:"If Hyperliquid degrades again tonight, escalate directly by phone.",time:"17:30"}]}
+ },
+ th:{
+  p1:{title:"#p1-btc-hedge",sub:"6 คน · ห้อง Incident War Room",av:"P1",msgs:[
+   {who:"RiskMesh AI",av:"AI",text:"ในช่วง 90 วินาทีที่ผ่านมา อัตราการ hedge ลดลง ความผันผวนของ BTC และ net exposure เพิ่มขึ้น",time:"18:55"},
+   {who:"David Chen",av:"DC",text:"รับทราบ ผมจะตรวจสอบ execution gateway ก่อน",time:"18:56"},
+   {who:"ฉัน",me:true,av:"EW",text:"ผมจะเฝ้าดู net exposure และยกระดับทันทีหากยังเพิ่มขึ้น",time:"18:58",status:"read"}]},
+  risk:{title:"Risk Team",sub:"8 คน · ช่องทีม",av:"RK",msgs:[{who:"Maya",av:"ML",text:"Margin ยังต่ำกว่า hard limit",time:"18:50"}]},
+  david:{title:"David Chen",sub:"ออนไลน์ · Trading On-call",av:"DC",msgs:[{who:"David Chen",av:"DC",text:"ถ้า Hyperliquid มีปัญหาอีกคืนนี้ ให้ยกระดับเป็นโทรศัพท์ทันที",time:"17:30"}]}
+ }
+};
+let currentLang="zh";
+let chats=CHAT_I18N[currentLang];
+let current="p1";
+function toast(t){let e=document.getElementById("toast");e.textContent=t;e.classList.add("show");setTimeout(()=>e.classList.remove("show"),1800)}
+function view(v){
+ document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));document.getElementById("view-"+v)?.classList.add("active");
+ document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===v));
+ document.body.classList.toggle("imlock",innerWidth<=760&&v==="im")
+}
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>view(b.dataset.view));
+document.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>view(b.dataset.jump));
+document.querySelectorAll(".switch").forEach(s=>s.onclick=()=>s.classList.toggle("on"));
+function render(){
+ let r=chats[current],m=document.getElementById("messages");document.getElementById("chattitle").textContent=r.title;document.getElementById("chatsub").textContent=r.sub;document.getElementById("chatav").textContent=r.av;m.innerHTML="";
+ r.msgs.forEach(x=>{let d=document.createElement("div");d.className="msg"+(x.me?" me":"");let st=x.me?`<span class="${x.status||"sending"}">${statusText(x.status||"sending")}</span>`:"";d.innerHTML=`<div class="avatar">${x.av}</div><div class="bubble"><div class="who">${x.who}</div><div class="text">${x.text}</div><div class="metaline"><span>${x.time}</span>${st}</div></div>`;m.appendChild(d)});m.scrollTop=m.scrollHeight
+}
+document.querySelectorAll(".room").forEach(r=>r.onclick=()=>{current=r.dataset.room;document.querySelectorAll(".room").forEach(x=>x.classList.toggle("active",x===r));render();if(innerWidth<=760)document.getElementById("rooms").classList.remove("open")});
+document.getElementById("openrooms").onclick=()=>document.getElementById("rooms").classList.add("open");
+document.getElementById("send").onclick=()=>{let i=document.getElementById("input");if(!i.value.trim())return;let x={who:currentLang==="en"?"Me":currentLang==="th"?"ฉัน":"我",me:true,av:"EW",text:i.value.trim(),time:new Date().toLocaleTimeString(currentLang==="th"?"th-TH":currentLang==="en"?"en-US":"zh-CN",{hour:"2-digit",minute:"2-digit"}),status:"sending"};chats[current].msgs.push(x);i.value="";render();setTimeout(()=>{x.status="delivered";render()},600);setTimeout(()=>{x.status="read";render()},1500)};
+document.getElementById("input").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.getElementById("send").click()}};
+function theme(t){document.documentElement.dataset.theme=t;document.getElementById("theme").textContent=t==="dark"?"☾":"☀"}
+document.getElementById("theme").onclick=()=>theme(document.documentElement.dataset.theme==="dark"?"light":"dark");document.getElementById("light").onclick=()=>theme("light");document.getElementById("dark").onclick=()=>theme("dark");document.getElementById("save").onclick=()=>toast("个人资料已保存");
+
+const I18N={
+ zh:{
+  navOverview:"总览",navIncidents:"事故",navIM:"IM",navCalls:"电话通知",navBilling:"话费流水",navProfile:"个人资料",
+  simulateP1:"模拟 P1",overviewTitle:"Operations Overview",overviewDesc:"只展示你真正需要关注的风险、事故和通知状态。",openWarRoom:"Open War Room",
+  incidentsTitle:"事故",incidentsDesc:"查看事故状态、ACK 和是否触发电话升级。",
+  imTitle:"IM / War Room",imDesc:"移动端进入后页面固定，仅消息列表和会话列表滚动。",
+  callsTitle:"电话通知",callsDesc:"你只需要管理是否接收电话、接收号码、语言、状态和记录。",
+  billingTitle:"话费流水",billingDesc:"每一笔电话费用都可以追溯到事故、通话、分钟数和收费类型。",exportCsv:"导出 CSV",
+  profileTitle:"个人资料",profileDesc:"头像、联系方式、主题、语言和个人通知偏好。",saveProfile:"保存资料",
+  recentCallAlerts:"最近电话通知",phoneSettings:"电话通知设置",aiPhoneAlerts:"AI 电话通知",aiPhoneAlertsDesc:"严重事故无人 ACK 时允许系统呼叫你",
+  p1Critical:"P1 Critical",p1CriticalDesc:"始终允许电话提醒",p2High:"P2 High",p2HighDesc:"允许升级为电话提醒",p3Normal:"P3 Normal",p3NormalDesc:"仅 IM / Push",
+  primaryNumber:"主要号码",backupNumber:"备用号码",currentStatus:"当前状态",phoneEnabled:"电话通知已开启",
+  phoneEnabledDesc:"P1 / P2 未确认事故会按管理员配置的升级策略触发电话。你无需配置 IVR、SIP 或 AI Agent。",
+  callHistory:"通话记录",billingLedger:"费用流水",billingExplanation:"费用说明",topUp:"充值",topUpButton:"充值话费",
+  basicInfo:"基础信息",name:"姓名",role:"职位",interfaceLanguage:"界面语言",themeTitle:"主题",lightMode:"白天",darkMode:"夜晚",
+  privacyMessaging:"隐私与消息",readReceipts:"显示已读回执",readReceiptsDesc:"让对方知道你已阅读消息",onlineStatus:"显示在线状态",
+  callLanguage:"电话通知语言",callLanguageFallback:"无法识别时回退",callLanguageHint:"界面语言和电话语言彼此独立。例如界面使用中文，AI 电话仍然可以使用泰语。",
+  bottomOverview:"总览",bottomIncidents:"事故",bottomCalls:"电话",bottomMe:"我的",
+  statusRead:"已读",statusDelivered:"已送达",statusSending:"发送中",saved:"个人资料已保存"
+ },
+ en:{
+  navOverview:"Overview",navIncidents:"Incidents",navIM:"IM",navCalls:"Phone Alerts",navBilling:"Call Billing",navProfile:"Profile",
+  simulateP1:"Simulate P1",overviewTitle:"Operations Overview",overviewDesc:"Only the risks, incidents and notification states that require your attention.",openWarRoom:"Open War Room",
+  incidentsTitle:"Incidents",incidentsDesc:"View incident status, ACK state and whether voice escalation was triggered.",
+  imTitle:"IM / War Room",imDesc:"On mobile, the IM workspace is fixed full-screen while only room and message lists scroll.",
+  callsTitle:"Phone Alerts",callsDesc:"Manage whether you receive calls, your phone numbers, language, status and call history.",
+  billingTitle:"Call Billing",billingDesc:"Every voice charge can be traced to an incident, call, duration and charge type.",exportCsv:"Export CSV",
+  profileTitle:"Profile",profileDesc:"Manage your avatar, contact details, theme, language and notification preferences.",saveProfile:"Save Profile",
+  recentCallAlerts:"Recent Phone Alerts",phoneSettings:"Phone Alert Settings",aiPhoneAlerts:"AI Phone Alerts",aiPhoneAlertsDesc:"Allow RiskMesh to call you when a severe incident remains unacknowledged.",
+  p1Critical:"P1 Critical",p1CriticalDesc:"Always allow phone alerts",p2High:"P2 High",p2HighDesc:"Allow escalation to phone",p3Normal:"P3 Normal",p3NormalDesc:"IM / Push only",
+  primaryNumber:"Primary Number",backupNumber:"Backup Number",currentStatus:"Current Status",phoneEnabled:"Phone alerts are enabled",
+  phoneEnabledDesc:"Unacknowledged P1 / P2 incidents can trigger calls according to administrator escalation policies. You do not configure IVR, SIP or AI Agents.",
+  callHistory:"Call History",billingLedger:"Billing Ledger",billingExplanation:"Charge Explanation",topUp:"Top Up",topUpButton:"Top Up Voice Balance",
+  basicInfo:"Basic Information",name:"Name",role:"Role",interfaceLanguage:"Interface Language",themeTitle:"Theme",lightMode:"Light",darkMode:"Dark",
+  privacyMessaging:"Privacy & Messaging",readReceipts:"Read Receipts",readReceiptsDesc:"Let other users know when you have read a message.",onlineStatus:"Online Status",
+  callLanguage:"Phone Alert Language",callLanguageFallback:"Fallback Language",callLanguageHint:"Interface language and phone language are independent. For example, the UI can be English while AI calls are in Thai.",
+  bottomOverview:"Overview",bottomIncidents:"Incidents",bottomCalls:"Calls",bottomMe:"Me",
+  statusRead:"Read",statusDelivered:"Delivered",statusSending:"Sending",saved:"Profile saved"
+ },
+ th:{
+  navOverview:"ภาพรวม",navIncidents:"เหตุการณ์",navIM:"IM",navCalls:"แจ้งเตือนทางโทรศัพท์",navBilling:"ค่าโทร",navProfile:"โปรไฟล์",
+  simulateP1:"จำลอง P1",overviewTitle:"ภาพรวมการปฏิบัติงาน",overviewDesc:"แสดงเฉพาะความเสี่ยง เหตุการณ์ และการแจ้งเตือนที่คุณต้องให้ความสนใจ",openWarRoom:"เปิด War Room",
+  incidentsTitle:"เหตุการณ์",incidentsDesc:"ดูสถานะเหตุการณ์ การ ACK และการยกระดับเป็นการโทร",
+  imTitle:"IM / War Room",imDesc:"บนมือถือ หน้าจอ IM จะคงที่เต็มจอ และเลื่อนเฉพาะรายการห้องกับข้อความ",
+  callsTitle:"แจ้งเตือนทางโทรศัพท์",callsDesc:"จัดการการรับสาย หมายเลข ภาษา สถานะ และประวัติการโทร",
+  billingTitle:"ค่าโทร",billingDesc:"ค่าโทรทุกครั้งสามารถตรวจสอบย้อนกลับถึง Incident, Call, ระยะเวลา และประเภทค่าใช้จ่าย",exportCsv:"ส่งออก CSV",
+  profileTitle:"โปรไฟล์",profileDesc:"จัดการรูปโปรไฟล์ ข้อมูลติดต่อ ธีม ภาษา และการแจ้งเตือน",saveProfile:"บันทึกโปรไฟล์",
+  recentCallAlerts:"การแจ้งเตือนทางโทรศัพท์ล่าสุด",phoneSettings:"ตั้งค่าการโทรแจ้งเตือน",aiPhoneAlerts:"AI โทรแจ้งเตือน",aiPhoneAlertsDesc:"อนุญาตให้ RiskMesh โทรหาคุณเมื่อ Incident ร้ายแรงยังไม่ได้ ACK",
+  p1Critical:"P1 Critical",p1CriticalDesc:"อนุญาตให้โทรแจ้งเตือนเสมอ",p2High:"P2 High",p2HighDesc:"อนุญาตให้ยกระดับเป็นการโทร",p3Normal:"P3 Normal",p3NormalDesc:"เฉพาะ IM / Push",
+  primaryNumber:"หมายเลขหลัก",backupNumber:"หมายเลขสำรอง",currentStatus:"สถานะปัจจุบัน",phoneEnabled:"เปิดการแจ้งเตือนทางโทรศัพท์แล้ว",
+  phoneEnabledDesc:"Incident P1 / P2 ที่ยังไม่ได้ ACK สามารถเรียกโทรศัพท์ตามนโยบายของผู้ดูแลระบบ คุณไม่ต้องตั้งค่า IVR, SIP หรือ AI Agent",
+  callHistory:"ประวัติการโทร",billingLedger:"รายการค่าใช้จ่าย",billingExplanation:"คำอธิบายค่าใช้จ่าย",topUp:"เติมเงิน",topUpButton:"เติมเงินค่าโทร",
+  basicInfo:"ข้อมูลพื้นฐาน",name:"ชื่อ",role:"ตำแหน่ง",interfaceLanguage:"ภาษาของหน้าจอ",themeTitle:"ธีม",lightMode:"สว่าง",darkMode:"มืด",
+  privacyMessaging:"ความเป็นส่วนตัวและข้อความ",readReceipts:"สถานะอ่านแล้ว",readReceiptsDesc:"ให้ผู้ใช้อื่นทราบว่าคุณอ่านข้อความแล้ว",onlineStatus:"สถานะออนไลน์",
+  callLanguage:"ภาษาสำหรับการโทรแจ้งเตือน",callLanguageFallback:"ภาษาสำรอง",callLanguageHint:"ภาษาของหน้าจอและภาษาที่ใช้โทรแยกจากกันได้ เช่น หน้าจอเป็นภาษาจีน แต่ AI โทรเป็นภาษาไทย",
+  bottomOverview:"ภาพรวม",bottomIncidents:"เหตุการณ์",bottomCalls:"โทร",bottomMe:"ฉัน",
+  statusRead:"อ่านแล้ว",statusDelivered:"ส่งถึงแล้ว",statusSending:"กำลังส่ง",saved:"บันทึกโปรไฟล์แล้ว"
+ }};
+function statusText(s){const d=I18N[currentLang]||I18N.zh;return s==="read"?d.statusRead:s==="delivered"?d.statusDelivered:d.statusSending}
+function applyLanguage(lang){
+ currentLang=lang;chats=CHAT_I18N[lang]||CHAT_I18N.zh;
+ const d=I18N[lang]||I18N.zh;
+ document.documentElement.lang=lang==="zh"?"zh-CN":lang;
+ document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(d[k]!==undefined)el.textContent=d[k]});
+ document.getElementById("languageSelect").value=lang;
+ const p=document.getElementById("profileLanguage");if(p)p.value=lang;
+ localStorage.setItem("riskmesh-user-lang",lang);
+ render();
+}
+
+const savedLanguage=localStorage.getItem("riskmesh-user-lang")||"zh";
+document.getElementById("languageSelect").addEventListener("change",e=>applyLanguage(e.target.value));
+document.getElementById("profileLanguage").addEventListener("change",e=>applyLanguage(e.target.value));
+applyLanguage(savedLanguage);
+view("dashboard");
+</script>
+</body></html>

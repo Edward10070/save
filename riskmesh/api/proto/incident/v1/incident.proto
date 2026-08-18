@@ -1,0 +1,170 @@
+syntax = "proto3";
+
+package incident.v1;
+
+option go_package = "github.com/riskmesh/riskmesh/gen/incident/v1;incidentv1";
+
+import "google/protobuf/timestamp.proto";
+
+service IncidentService {
+  rpc CreateIncident(CreateIncidentRequest) returns (CreateIncidentResponse);
+  rpc GetIncident(GetIncidentRequest) returns (GetIncidentResponse);
+  rpc ListIncidents(ListIncidentsRequest) returns (ListIncidentsResponse);
+  rpc AcknowledgeIncident(AcknowledgeIncidentRequest) returns (AcknowledgeIncidentResponse);
+  rpc EscalateIncident(EscalateIncidentRequest) returns (EscalateIncidentResponse);
+  rpc TransitionIncident(TransitionIncidentRequest) returns (TransitionIncidentResponse);
+}
+
+message Incident {
+  string incident_id = 1;
+  string type = 2;
+  string severity = 3;
+  string status = 4;
+  string title = 5;
+  string description = 6;
+  Scope scope = 7;
+  int64 version = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  string source = 12;
+  string trace_id = 13;
+  Impact impact = 14;
+  repeated string related_signal_ids = 15;
+  repeated string related_event_ids = 16;
+  string correlation_fingerprint = 17;
+  string origin = 18;
+  string incident_class_derived = 19;
+  string scope_type = 20;
+  string scope_id = 21;
+  string visibility = 22;
+  string subject_user_id = 23;
+  string risk_category = 24;
+  double impact_score = 25;
+  string title_key = 26;
+  string summary = 27;
+  string owner_type = 28;
+  string owner_id = 29;
+  string oncall_schedule_id = 30;
+  string parent_platform_incident_id = 31;
+  google.protobuf.Timestamp acknowledged_at = 32;
+  string acknowledged_by = 33;
+  google.protobuf.Timestamp first_detected_at = 34;
+  google.protobuf.Timestamp triggered_at = 35;
+  google.protobuf.Timestamp resolved_at = 36;
+  google.protobuf.Timestamp closed_at = 37;
+  string current_escalation_stage = 38;
+  string war_room_id = 39;
+  repeated string rule_refs = 40;
+  string correlation_id = 41;
+  string idempotency_key = 42;
+  repeated Responder responders = 43;
+  reserved 11;
+}
+
+message Scope {
+  repeated string venues = 1;
+  repeated string instruments = 2;
+  repeated string portfolio_ids = 3;
+  repeated string services = 4;
+}
+
+message Impact {
+  double net_exposure_usd = 1;
+  double margin_utilization = 2;
+}
+
+message Responder {
+  string user_id = 1;
+  string channel = 2;
+  string device = 3;
+  string session_id = 4;
+  string ack_token = 5;
+  google.protobuf.Timestamp ack_at = 6;
+}
+
+message CreateIncidentRequest {
+  string type = 1;
+  string severity = 2;
+  string title = 3;
+  string description = 4;
+  Scope scope = 5;
+  string source = 7;
+  string trace_id = 8;
+  Impact impact = 9;
+  repeated string related_signal_ids = 10;
+  repeated string related_event_ids = 11;
+  string correlation_fingerprint = 12;
+  string correlation_id = 13;
+  string origin = 14;
+  string scope_type = 15;
+  string scope_id = 16;
+  string visibility = 17;
+  string subject_user_id = 18;
+  string risk_category = 19;
+  double impact_score = 20;
+  string title_key = 21;
+  string summary = 22;
+  string owner_type = 23;
+  string owner_id = 24;
+  string oncall_schedule_id = 25;
+  string parent_platform_incident_id = 26;
+  repeated string rule_refs = 27;
+  string idempotency_key = 28;
+  reserved 6;
+}
+
+message CreateIncidentResponse {
+  Incident incident = 1;
+}
+
+message GetIncidentRequest {
+  string incident_id = 1;
+}
+
+message GetIncidentResponse {
+  Incident incident = 1;
+}
+
+message ListIncidentsRequest {
+  string status = 1;
+}
+
+message ListIncidentsResponse {
+  repeated Incident items = 1;
+}
+
+message AcknowledgeIncidentRequest {
+  string incident_id = 1;
+  string user_id = 2;
+  string channel = 3;
+  string device = 4;
+  string session_id = 5;
+  string ack_token = 6;
+}
+
+message AcknowledgeIncidentResponse {
+  Incident incident = 1;
+}
+
+message EscalateIncidentRequest {
+  string incident_id = 1;
+  string actor_id = 2;
+  string channel = 3;
+  string reason = 4;
+}
+
+message EscalateIncidentResponse {
+  Incident incident = 1;
+}
+
+message TransitionIncidentRequest {
+  string incident_id = 1;
+  string status = 2;
+  string actor_id = 3;
+  string channel = 4;
+  string reason = 5;
+}
+
+message TransitionIncidentResponse {
+  Incident incident = 1;
+}

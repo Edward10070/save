@@ -1,0 +1,98 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: riskmesh-voice-orchestrator
+  labels:
+    app: riskmesh-voice-orchestrator
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: riskmesh-voice-orchestrator
+  template:
+    metadata:
+      labels:
+        app: riskmesh-voice-orchestrator
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: voice-orchestrator
+          image: riskmesh/voice-orchestrator:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8087
+          env:
+            - name: HTTP_ADDR
+              value: ":8087"
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: riskmesh-database
+                  key: mongo-uri
+            - name: MONGO_DATABASE
+              value: riskmesh
+            - name: KAFKA_BROKERS
+              valueFrom:
+                secretKeyRef:
+                  name: riskmesh-event-bus
+                  key: brokers
+            - name: KAFKA_ENABLED
+              value: "true"
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: riskmesh-voice-orchestrator
+spec:
+  type: ClusterIP
+  selector:
+    app: riskmesh-voice-orchestrator
+  ports:
+    - name: http
+      port: 8087
+      targetPort: http
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: riskmesh-voice-orchestrator
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: riskmesh-voice-orchestrator
+  minReplicas: 3
+  maxReplicas: 12
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
